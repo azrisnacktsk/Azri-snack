@@ -40,6 +40,7 @@
       color: #000 !important;
       background: #fff !important;
       box-shadow: none !important;
+      box-sizing: border-box !important;
     }
     .thermal-mode * {
       color: #000 !important;
@@ -70,6 +71,8 @@
     }
 
     @page { size: auto; margin: 0mm; }
+    @page thermal_page { size: 58mm auto; margin: 0mm; }
+
     @media print {
       body { background: white !important; padding: 0 !important; margin: 0 !important; }
       body * { visibility: hidden; }
@@ -80,14 +83,20 @@
         background: white !important; box-shadow: none !important;
         border: none !important; display: block !important;
       }
-      body.printing-thermal,
+      body.printing-thermal {
+        page: thermal_page;
+        width: 58mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
       body.printing-thermal .printable-active {
+        position: static !important;
         width: 58mm !important;
         max-width: 58mm !important;
-        padding: 0 2mm !important;
+        min-width: 58mm !important;
+        padding: 1.5mm 2mm !important;
         margin: 0 !important;
-        left: 0 !important;
-        top: 0 !important;
+        box-sizing: border-box !important;
       }
       .no-print { display: none !important; }
     }
@@ -992,8 +1001,9 @@
       const receiptArea = document.getElementById("receipt-print-area");
       const summaryArea = document.getElementById("summary-print-area");
       summaryArea.classList.remove("printable-active");
+      receiptArea.classList.add("thermal-mode");
       document.body.classList.add("printing-thermal");
-      receiptArea.classList.add("printable-active", "thermal-mode");
+      receiptArea.classList.add("printable-active");
       window.print();
       setTimeout(() => {
         document.body.classList.remove("printing-thermal");
