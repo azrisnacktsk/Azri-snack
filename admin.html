@@ -28,6 +28,47 @@
     }
     input[type=number] { -moz-appearance: textfield; }
 
+    /* Tampilan Khusus Printer Thermal (58mm) */
+    .thermal-mode {
+      width: 58mm !important;
+      max-width: 58mm !important;
+      margin: 0 auto !important;
+      padding: 3mm 2.5mm !important;
+      font-family: "Courier New", Courier, monospace !important;
+      font-size: 10.5px !important;
+      line-height: 1.32 !important;
+      color: #000 !important;
+      background: #fff !important;
+      box-shadow: none !important;
+    }
+    .thermal-mode * {
+      color: #000 !important;
+      background: transparent !important;
+      border-color: #000 !important;
+      font-family: "Courier New", Courier, monospace !important;
+    }
+    .thermal-mode .thermal-hide { display: none !important; }
+    .thermal-mode .thermal-only { display: block !important; }
+    .thermal-only { display: none; }
+
+    .thermal-divider {
+      border-top: 1px dashed #000;
+      margin: 6px 0;
+    }
+    .thermal-item { margin-bottom: 5px; }
+    .thermal-item-name { font-weight: 700; color: #000; }
+    .thermal-item-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+    }
+    .thermal-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 2px 0;
+    }
+
     @page { size: auto; margin: 0mm; }
     @media print {
       body { background: white !important; padding: 0 !important; margin: 0 !important; }
@@ -38,6 +79,15 @@
         margin: 0; padding: 20px 25px !important;
         background: white !important; box-shadow: none !important;
         border: none !important; display: block !important;
+      }
+      body.printing-thermal,
+      body.printing-thermal .printable-active {
+        width: 58mm !important;
+        max-width: 58mm !important;
+        padding: 0 2mm !important;
+        margin: 0 !important;
+        left: 0 !important;
+        top: 0 !important;
       }
       .no-print { display: none !important; }
     }
@@ -304,7 +354,7 @@
   <div id="receipt-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 hidden">
     <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[95vh] flex flex-col">
       <div class="px-5 py-3.5 border-b border-gray-100 flex flex-col gap-2.5 bg-gray-50 no-print">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2">
             <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">
               <i class="fa-solid fa-receipt"></i>
@@ -314,7 +364,7 @@
               <p class="text-[11px] text-gray-400">Pilih status pembayaran & format ekspor</p>
             </div>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
             <button onclick="printReceiptNow()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1 transition shadow-xs">
               <i class="fa-solid fa-file-pdf"></i><span>PDF</span>
             </button>
@@ -324,6 +374,13 @@
             <!-- Tombol Unduh File Mentah HTML -->
             <button onclick="downloadReceiptAsHTML()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1 transition shadow-xs" title="Unduh File Mentah HTML untuk Diedit Kembali">
               <i class="fa-solid fa-code"></i><span>HTML</span>
+            </button>
+            <!-- Tombol Mode Thermal 58mm -->
+            <button onclick="toggleThermalView()" id="btn-toggle-thermal" class="bg-gray-800 hover:bg-black text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1 transition shadow-xs">
+              <i class="fa-solid fa-print"></i><span>Mode Thermal</span>
+            </button>
+            <button onclick="printThermalNow()" id="btn-print-thermal" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1 transition shadow-xs">
+              <i class="fa-solid fa-receipt"></i><span>Cetak 58mm</span>
             </button>
             <button onclick="closeReceiptModal()" class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 hover:bg-gray-300 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
           </div>
@@ -345,21 +402,37 @@
 
       <!-- AREA NOTA RESMI -->
       <div id="receipt-print-area" class="p-6 overflow-y-auto relative bg-white text-gray-800 text-xs">
-        <div class="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0 overflow-hidden">
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0 overflow-hidden thermal-hide">
           <img id="receipt-watermark-img" src="./logo.png" alt="Watermark" class="w-72 h-72 object-contain opacity-[0.16]" onerror="this.src='./logo.png'">
         </div>
 
         <div class="relative z-10 space-y-4">
+          <!-- Header -->
           <div class="text-center border-b-2 border-gray-800 pb-3">
+            <img id="receipt-thermal-logo" src="./logo.png" alt="AZRI SNACK" class="thermal-only w-12 h-12 mx-auto mb-1 object-contain grayscale contrast-200" onerror="this.style.display='none'">
             <h1 class="text-lg font-bold text-gray-900 tracking-wide uppercase">AZRI SNACK</h1>
-            <p class="text-[11px] text-gray-600 font-medium">Kue Tradisional & Snack Box Berkualitas</p>
+            <p class="text-[11px] text-gray-600 font-medium thermal-hide">Kue Tradisional & Snack Box Berkualitas</p>
             <p class="text-[10px] text-gray-500 mt-0.5 leading-tight">
               Jl Bukit Duri Tanjakan, Gg H Tompel RT 002 RW 011, Tebet, Jakarta Selatan 12840<br>
               WhatsApp: <strong>0858-9202-2079</strong>
             </p>
           </div>
 
-          <div class="grid grid-cols-2 gap-2 text-[11px] border-b border-dashed border-gray-300 pb-3">
+          <!-- Info Tanggal & Invoice (Khusus Thermal Gaya Struk Kasir) -->
+          <div class="thermal-only text-[10px]">
+            <div class="thermal-row">
+              <span id="thermal-datetime">-</span>
+              <span id="thermal-inv">#-</span>
+            </div>
+            <div class="thermal-row">
+              <span id="thermal-customer">Pelanggan</span>
+              <span id="thermal-delivery">Ambil</span>
+            </div>
+            <div class="thermal-divider"></div>
+          </div>
+
+          <!-- Info Mode Normal -->
+          <div class="thermal-hide grid grid-cols-2 gap-2 text-[11px] border-b border-dashed border-gray-300 pb-3">
             <div>
               <p><span class="text-gray-500">No. Invoice:</span> <strong id="receipt-inv" class="text-amber-800 font-bold">#AZRI-000000</strong></p>
               <p><span class="text-gray-500">Nama Pemesan:</span> <strong id="receipt-customer">Pelanggan</strong></p>
@@ -375,7 +448,11 @@
             </div>
           </div>
 
-          <div class="space-y-1">
+          <!-- Daftar Item Mode Thermal -->
+          <div id="thermal-items-list" class="thermal-only"></div>
+
+          <!-- Tabel Item Mode Normal -->
+          <div class="space-y-1 thermal-hide">
             <table class="w-full text-left text-xs">
               <thead class="border-b border-gray-300 text-gray-700 font-bold">
                 <tr>
@@ -388,6 +465,8 @@
               <tbody id="receipt-items-body" class="divide-y divide-gray-100"></tbody>
             </table>
           </div>
+
+          <div class="thermal-divider thermal-only"></div>
 
           <div class="border-t-2 border-gray-800 pt-2.5 space-y-1 text-xs">
             <div class="flex justify-between items-center text-gray-700 font-semibold">
@@ -404,9 +483,22 @@
               <span id="receipt-balance-label" class="uppercase">SISA YANG HARUS DIBAYAR:</span>
               <span id="receipt-balance-amount" class="text-base text-amber-700 font-serif">Rp0</span>
             </div>
+
+            <div class="thermal-only text-right pt-0.5">
+              <span id="thermal-pay-badge" class="text-[10px] font-bold uppercase">Belum Lunas</span>
+            </div>
           </div>
 
-          <div id="receipt-payment-guide" class="hidden bg-gray-50 p-2.5 rounded-xl border border-gray-200 text-[10px] text-gray-600 leading-relaxed">
+          <div class="thermal-divider thermal-only"></div>
+
+          <!-- Footer Khusus Thermal -->
+          <div class="thermal-only text-center text-[10px] space-y-2 pt-1">
+            <p class="leading-tight">Pesanan fresh dibuat sesuai jadwal.<br>Konfirmasi WA: 0858-9202-2079</p>
+            <p>Kasir : Admin</p>
+            <p class="font-semibold">Terima kasih</p>
+          </div>
+
+          <div id="receipt-payment-guide" class="hidden thermal-hide bg-gray-50 p-2.5 rounded-xl border border-gray-200 text-[10px] text-gray-600 leading-relaxed">
             <p class="font-bold text-gray-800 flex items-center gap-1 mb-1">
               <i class="fa-solid fa-credit-card text-amber-600"></i>
               <span>Petunjuk Pembayaran Resmi AZRI SNACK:</span>
@@ -415,7 +507,7 @@
             <p>• <strong>Konfirmasi Bukti Transfer:</strong> Kirim ke WA <strong>0858-9202-2079</strong></p>
           </div>
 
-          <div class="pt-4 grid grid-cols-2 gap-4 text-center text-[11px] text-gray-600">
+          <div class="thermal-hide pt-4 grid grid-cols-2 gap-4 text-center text-[11px] text-gray-600">
             <div>
               <p>Tanda Terima Pelanggan,</p>
               <div class="h-12"></div>
@@ -430,7 +522,7 @@
             </div>
           </div>
 
-          <div class="pt-3 text-center text-[9px] text-gray-400 italic border-t border-gray-100">
+          <div class="thermal-hide pt-3 text-center text-[9px] text-gray-400 italic border-t border-gray-100">
             <p>Terima kasih atas kepercayaan Anda memesan di AZRI SNACK.</p>
             <p>Kue dibuat fresh dengan bahan pilihan berkualitas & halal.</p>
           </div>
@@ -537,6 +629,7 @@
     let expenseList = [];
     let currentStoreLogoUrl = "./logo.png";
     let activeReceiptOrder = null;
+    let isThermalMode = false;
 
     function normalizeDateString(dStr) {
       if (!dStr) return "";
@@ -620,6 +713,8 @@
           });
           const watermark = document.getElementById("receipt-watermark-img");
           if (watermark) watermark.src = currentStoreLogoUrl;
+          const thermalLogo = document.getElementById("receipt-thermal-logo");
+          if (thermalLogo) thermalLogo.src = currentStoreLogoUrl;
         }
       });
 
@@ -779,12 +874,25 @@
 
       activeReceiptOrder = order;
 
-      document.getElementById("receipt-inv").innerText = "#" + (order.invoice_no || order.id);
+      const invText = "#" + (order.invoice_no || order.id);
+      document.getElementById("receipt-inv").innerText = invText;
       document.getElementById("receipt-customer").innerText = order.customer_name || "Pelanggan";
       document.getElementById("receipt-phone").innerText = order.customer_phone || "-";
       document.getElementById("receipt-date").innerText = order.event_date || "-";
       document.getElementById("receipt-time").innerText = order.event_time || "Bebas";
       document.getElementById("receipt-delivery").innerText = order.delivery_type || "Ambil Sendiri";
+
+      // Isi info mode thermal
+      document.getElementById("thermal-inv").innerText = invText;
+      document.getElementById("thermal-datetime").innerText =
+        `${order.event_date || "-"} ${order.event_time || ""}`.trim();
+      document.getElementById("thermal-customer").innerText = order.customer_name || "Pelanggan";
+      document.getElementById("thermal-delivery").innerText = order.delivery_type || "Ambil";
+      const thermalLogo = document.getElementById("receipt-thermal-logo");
+      if (thermalLogo && currentStoreLogoUrl) {
+        thermalLogo.src = currentStoreLogoUrl;
+        thermalLogo.style.display = "block";
+      }
       
       let noteFull = order.notes && order.notes !== '-' ? order.notes : '-';
       if (order.delivery_address && order.delivery_address !== '-') {
@@ -795,11 +903,15 @@
 
       const tbody = document.getElementById("receipt-items-body");
       tbody.innerHTML = "";
+      const thermalList = document.getElementById("thermal-items-list");
+      thermalList.innerHTML = "";
 
       let grandTotal = 0;
       if (order.items && Array.isArray(order.items)) {
         order.items.forEach(item => {
-          const sub = (item.price || 0) * (item.qty || 1);
+          const qty = Number(item.qty || 1);
+          const price = Number(item.price || 0);
+          const sub = price * qty;
           grandTotal += sub;
           const tr = document.createElement("tr");
 
@@ -809,11 +921,23 @@
               <span>${item.name}</span>
               ${item.description ? `<p class="text-[10px] text-gray-500 font-normal italic leading-tight mt-0.5">${item.description}</p>` : ''}
             </td>
-            <td class="py-1.5 text-center text-gray-600">Rp${Number(item.price || 0).toLocaleString('id-ID')}</td>
-            <td class="py-1.5 text-center font-bold text-gray-900">${item.qty} ${qtyUnit}</td>
-            <td class="py-1.5 text-right font-bold text-gray-900">Rp${Number(sub).toLocaleString('id-ID')}</td>
+            <td class="py-1.5 text-center text-gray-600">Rp${price.toLocaleString('id-ID')}</td>
+            <td class="py-1.5 text-center font-bold text-gray-900">${qty} ${qtyUnit}</td>
+            <td class="py-1.5 text-right font-bold text-gray-900">Rp${sub.toLocaleString('id-ID')}</td>
           `;
           tbody.appendChild(tr);
+
+          // Baris item mode thermal (gaya struk kasir 2 baris)
+          const tDiv = document.createElement("div");
+          tDiv.className = "thermal-item";
+          tDiv.innerHTML = `
+            <div class="thermal-item-name">${item.name}</div>
+            <div class="thermal-item-sub">
+              <span>${qty}x ${price.toLocaleString('id-ID')}</span>
+              <span>${sub.toLocaleString('id-ID')}</span>
+            </div>
+          `;
+          thermalList.appendChild(tDiv);
         });
       }
 
@@ -844,6 +968,36 @@
     window.closeReceiptModal = function() {
       document.getElementById("receipt-modal").classList.add("hidden");
       activeReceiptOrder = null;
+    };
+
+    window.toggleThermalView = function() {
+      const receiptArea = document.getElementById("receipt-print-area");
+      const btnToggle = document.getElementById("btn-toggle-thermal");
+      const btnPrintThermal = document.getElementById("btn-print-thermal");
+
+      isThermalMode = !isThermalMode;
+
+      if (isThermalMode) {
+        receiptArea.classList.add("thermal-mode");
+        btnToggle.innerHTML = `<i class="fa-solid fa-file"></i><span>Mode Normal</span>`;
+        btnPrintThermal.classList.remove("hidden");
+      } else {
+        receiptArea.classList.remove("thermal-mode");
+        btnToggle.innerHTML = `<i class="fa-solid fa-print"></i><span>Mode Thermal</span>`;
+        btnPrintThermal.classList.add("hidden");
+      }
+    };
+
+    window.printThermalNow = function() {
+      const receiptArea = document.getElementById("receipt-print-area");
+      const summaryArea = document.getElementById("summary-print-area");
+      summaryArea.classList.remove("printable-active");
+      document.body.classList.add("printing-thermal");
+      receiptArea.classList.add("printable-active", "thermal-mode");
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove("printing-thermal");
+      }, 500);
     };
 
     window.onModalPaymentStatusChange = async function() {
@@ -907,6 +1061,11 @@
       const balanceAmount = document.getElementById("receipt-balance-amount");
       const stamp = document.getElementById("receipt-stamp");
       const payGuide = document.getElementById("receipt-payment-guide");
+      const payBadge = document.getElementById("thermal-pay-badge");
+
+      if (payBadge) {
+        payBadge.innerText = status === "PAID" ? "Lunas" : status === "DP" ? "DP" : "Belum Lunas";
+      }
 
       if (status === "PAID") {
         dpRow.classList.add("hidden");
@@ -935,6 +1094,7 @@
     window.printReceiptNow = function() {
       const receiptArea = document.getElementById("receipt-print-area");
       const summaryArea = document.getElementById("summary-print-area");
+      document.body.classList.remove("printing-thermal");
       summaryArea.classList.remove("printable-active");
       receiptArea.classList.add("printable-active");
       window.print();
